@@ -19,6 +19,7 @@ from freelancer.selectors import (
     COMPLETE_PROFILE_TITLE_XPATH,
     PROJECT_BIDDERS_COUNT_XPATH,
     PROJECT_BUDGET_XPATH,
+    PROJECT_SUMMARY_XPATH,
     QUESTION_AREA_XPATH,
     QUESTION_SUBMIT_BUTTON_XPATH,
     QUESTION_TEXTAREA_XPATH,
@@ -146,14 +147,39 @@ def _warn_if_complete_profile_required(driver: webdriver.Chrome, url: str) -> bo
     return False
 
 
+def _parse_bidders_count(text: str) -> Optional[int]:
+    """Parse a bid count from text like '19', '1,234' or 'Bids 19 Average bid $6,227 USD'."""
+    text = (text or "").strip()
+    match = re.fullmatch(r"(\d[\d,]*)", text) or re.search(
+        r"\bBids?\b\s*(\d[\d,]*)", text, flags=re.IGNORECASE
+    )
+    if not match:
+        return None
+    try:
+        return int(match.group(1).replace(",", ""))
+    except ValueError:
+        return None
+
+
 def _get_project_bidders_count(driver: webdriver.Chrome) -> Optional[int]:
-    """Read the current competitor bid count from the project summary."""
+    """Read the current competitor bid count from the project summary.
+
+    Tries the exact summary XPath first, then falls back to the text of the
+    <app-project-summary> component so a small markup change does not hide
+    the count again.
+    """
     try:
         el = driver.find_element(By.XPATH, PROJECT_BIDDERS_COUNT_XPATH)
-        raw = (el.text or "").strip()
-        return int(raw)
-    except (NoSuchElementException, ValueError):
-        return None
+        count = _parse_bidders_count(el.text)
+        if count is not None:
+            return count
+    except NoSuchElementException:
+        pass
+    for el in driver.find_elements(By.XPATH, PROJECT_SUMMARY_XPATH):
+        count = _parse_bidders_count(el.text)
+        if count is not None:
+            return count
+    return None
 
 
 BidOutcome = Optional[Literal["success", "failed", "stop"]]

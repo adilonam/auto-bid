@@ -20,7 +20,17 @@ def get_project_title_and_details(
     except Exception:
         pass
     try:
-        details_el = driver.find_element(By.XPATH, PROJECT_VIEW_DETAILS_XPATH)
+        # The description renders after the title; wait for non-empty text.
+        details_el = WebDriverWait(driver, timeout).until(
+            lambda d: next(
+                (
+                    el
+                    for el in d.find_elements(By.XPATH, PROJECT_VIEW_DETAILS_XPATH)
+                    if (el.text or "").strip()
+                ),
+                False,
+            )
+        )
         details = (details_el.text or "").strip()
     except Exception:
         pass

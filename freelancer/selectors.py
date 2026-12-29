@@ -34,6 +34,14 @@ PROJECT_BIDDERS_COUNT_XPATH = (
 # Fallback: whole summary block ("Bids 19 Average bid $6,227 USD")
 PROJECT_SUMMARY_XPATH = "//app-project-view-header//app-project-summary"
 
+# Skill tags on the current project (scoped to exclude navigation and footer links)
+PROJECT_SKILLS_XPATH = (
+    "//*[self::app-project-view-logged-in or self::app-project-view-logged-out]"
+    "//a[contains(@href, '/jobs/') and "
+    "(ancestor::fl-tag or ancestor::*[contains(@fltrackinglabel, 'SkillTag')] "
+    "or ancestor::*[contains(local-name(), 'project-skill') or contains(local-name(), 'job-list')])]"
+)
+
 # Bid form (project view)
 PROJECT_BUDGET_XPATH = (
     f"{PROJECT_VIEW_ROOT}"

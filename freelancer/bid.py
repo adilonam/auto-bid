@@ -28,6 +28,8 @@ from freelancer.selectors import (
     SEALED_BID_BUTTON_XPATH,
 )
 from config import FREELANCER_USER_ID
+from freelancer.project import get_project_skills
+from freelancer.project_filter import classify_project, filter_enabled
 from openai_bid import generate_bid, parse_bid_and_question
 
 logger = logging.getLogger(__name__)
@@ -215,6 +217,24 @@ def fill_bid_and_submit(
     """
     url = driver.current_url
     wait = WebDriverWait(driver, wait_timeout_seconds)
+
+    # Classify before generating a proposal, posting a question, or submitting a bid.
+    # Non-IT projects are skipped without affecting the bidder limit for IT projects.
+    if filter_enabled():
+        try:
+            skills = get_project_skills(driver)
+            decision = classify_project(title, details, url, skills)
+        except Exception as e:
+            logger.warning(
+                "Bid skipped: IT filter could not classify project error=%s url=%s",
+                type(e).__name__,
+                url,
+            )
+            return None
+        if not decision.allowed:
+            logger.info("Bid skipped: %s url=%s", decision.reason, url)
+            return None
+        logger.info("IT project accepted: %s url=%s", decision.reason, url)
 
     bidders_count = _get_project_bidders_count(driver)
     too_many_bidders = (

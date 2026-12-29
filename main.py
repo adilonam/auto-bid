@@ -19,6 +19,7 @@ from browser import create_chrome_driver
 from browser.session import ensure_logged_in
 from config import COOKIES_FILE, DEFAULT_SEARCH_PROJECTS_URL, LOGIN_URL, TARGET_URL
 from config.logging_setup import setup_logging
+from freelancer.project_filter import filter_enabled
 from freelancer import fill_bid_and_submit, get_project_links, get_project_title_and_details
 
 logger = logging.getLogger(__name__)
@@ -65,6 +66,7 @@ def main() -> None:
     ask_question = _env_flag("ASK_QUESTION", True)
     logger.info("Post clarifying question on projects ask_question=%s", ask_question)
     logger.info("Max bidders before skip bid max_bidders=%s", max_bidders)
+    logger.info("IT-only project filter enabled=%s", filter_enabled())
 
     driver = create_chrome_driver()
     try:
